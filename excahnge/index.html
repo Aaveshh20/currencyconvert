@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForexPulse — Live Currency Converter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #0b0f1a;
+      --surface:  #131929;
+      --panel:    #1a2236;
+      --border:   #243048;
+      --accent:   #4ade80;
+      --accent2:  #22d3ee;
+      --danger:   #f87171;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --white:    #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── AMBIENT BG ── */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -40%;
+      left: -20%;
+      width: 80vw;
+      height: 80vw;
+      background: radial-gradient(circle, rgba(74,222,128,0.05) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -30%;
+      right: -20%;
+      width: 70vw;
+      height: 70vw;
+      background: radial-gradient(circle, rgba(34,211,238,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 2.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11,15,26,0.85);
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .logo-dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { box-shadow: 0 0 6px var(--accent); }
+      50%      { box-shadow: 0 0 18px var(--accent); }
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.25);
+      color: var(--accent);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .live-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%,100% { opacity: 1; }
+      50%      { opacity: 0.2; }
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    /* ── HERO CONVERTER ── */
+    .converter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .converter-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .converter-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.8rem;
+    }
+    .converter-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1rem;
+      align-items: end;
+      margin-bottom: 1.5rem;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .field-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .currency-select-wrap {
+      display: flex;
+      gap: 0.5rem;
+    }
+    select {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.9rem center;
+      padding-right: 2.5rem;
+    }
+    select:focus { border-color: var(--accent); }
+    input[type="number"] {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      font-weight: 500;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+    input[type="number"]:focus { border-color: var(--accent); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .swap-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+    .swap-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(74,222,128,0.08);
+      transform: rotate(180deg);
+    }
+
+    /* ── RESULT ── */
+    .result-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .result-amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.4rem;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+    .result-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      text-align: right;
+    }
+    .result-rate {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .result-ts {
+      font-size: 0.72rem;
+      color: var(--muted);
+      opacity: 0.7;
+    }
+    .updating {
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+
+    /* ── SECTION HEADING ── */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .section-head h2 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .refresh-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      opacity: 0.6;
+    }
+
+    /* ── TICKER TAPE ── */
+    .ticker-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      height: 44px;
+      position: relative;
+    }
+    .ticker-inner {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      white-space: nowrap;
+      animation: ticker-scroll 40s linear infinite;
+    }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      border-right: 1px solid var(--border);
+    }
+    .ticker-code { color: var(--text); font-weight: 600; }
+    .ticker-val  { color: var(--muted); }
+    .ticker-up   { color: var(--accent); }
+    .ticker-dn   { color: var(--danger); }
+    @keyframes ticker-scroll {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ── RATES GRID ── */
+    .rates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 2.5rem;
+    }
+    .rate-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+    }
+    .rate-card:hover {
+      border-color: var(--accent2);
+      background: var(--panel);
+    }
+    .rate-card-left { display: flex; align-items: center; gap: 0.6rem; }
+    .rate-flag { font-size: 1.3rem; line-height: 1; }
+    .rate-code {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .rate-name {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .rate-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--accent2);
+    }
+    .rate-change {
+      font-size: 0.65rem;
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+      text-align: right;
+    }
+    .rate-card.up .rate-change   { color: var(--accent); }
+    .rate-card.down .rate-change { color: var(--danger); }
+
+    /* ── HISTORY MINI CHART ── */
+    .history-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+    }
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .history-header h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .history-select {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.4rem 0.8rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+    #sparkCanvas {
+      width: 100%;
+      height: 120px;
+      display: block;
+    }
+    .spark-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── ERROR STATE ── */
+    .error-msg {
+      background: rgba(248,113,113,0.1);
+      border: 1px solid rgba(248,113,113,0.3);
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.85rem;
+      display: none;
+      margin-bottom: 1rem;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      header { padding: 1rem 1.25rem; }
+      .converter-row { grid-template-columns: 1fr; }
+      .swap-btn { transform: rotate(90deg); width: 100%; border-radius: 10px; height: 40px; }
+      .swap-btn:hover { transform: rotate(90deg); }
+      .result-amount { font-size: 1.8rem; }
+      .result-meta { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    ForexPulse
+  </div>
+  <div class="status-bar">
+    <div class="live-badge">LIVE</div>
+    <span id="clockDisplay"></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Error banner -->
+  <div class="error-msg" id="errorMsg">
+    ⚠ Backend not reachable. Run <code>python currency_backend.py</code> and refresh.
+  </div>
+
+  <!-- Ticker tape -->
+  <div class="ticker-wrap">
+    <div class="ticker-inner" id="tickerInner">
+      <div class="ticker-item"><span class="ticker-code">Loading...</span></div>
+    </div>
+  </div>
+
+  <!-- Main converter -->
+  <div class="converter-card">
+    <div class="converter-title">Currency Converter</div>
+    <div class="converter-row">
+      <div class="field-group">
+        <div class="field-label">From</div>
+        <div class="currency-select-wrap">
+          <select id="fromCurrency"></select>
+        </div>
+        <input type="number" id="fromAmount" value="1" min="0" step="any" placeholder="Amount" />
+      </div>
+
+      <button class="swap-btn" id="swapBtn" title="Swap currencies">⇄</button>
+
+      <div class="field-group">
+        <div class="field-label">To</div>
+        <div class="currency-select-wrap">
+          <select id="toCurrency"></select>
+        </div>
+        <input type="number" id="toAmount" readonly placeholder="Result" />
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-amount" id="resultDisplay">—</div>
+      <div class="result-meta">
+        <div class="result-rate" id="rateDisplay">Rate: —</div>
+        <div class="result-ts" id="tsDisplay">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live rates grid -->
+  <div class="section-head">
+    <h2>Live Exchange Rates (vs USD)</h2>
+    <span class="refresh-hint" id="refreshHint">Updating every 3s</span>
+  </div>
+  <div class="rates-grid" id="ratesGrid"></div>
+
+  <!-- Sparkline history -->
+  <div class="history-section">
+    <div class="history-header">
+      <h3>Rate History (last 20 ticks)</h3>
+      <select class="history-select" id="historyCode"></select>
+    </div>
+    <canvas id="sparkCanvas"></canvas>
+    <div class="spark-labels">
+      <span>oldest</span>
+      <span id="sparkMin">—</span>
+      <span id="sparkMax">—</span>
+      <span>latest</span>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const API = 'http://localhost:8765';
+  let allRates = {};
+  let allMeta  = {};
+  let prevRates = {};
+  let sparkHistory = [];
+
+  // ── Clock ──
+  function updateClock() {
+    document.getElementById('clockDisplay').textContent =
+      new Date().toUTCString().replace('GMT', 'UTC');
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── Populate selects ──
+  async function loadCurrencies() {
+    try {
+      const res = await fetch(`${API}/api/currencies`);
+      const data = await res.json();
+      allMeta = {};
+
+      const fromSel = document.getElementById('fromCurrency');
+      const toSel   = document.getElementById('toCurrency');
+      const histSel = document.getElementById('historyCode');
+
+      data.currencies.forEach(c => {
+        allMeta[c.code] = c;
+        const opt = `<option value="${c.code}">${c.flag} ${c.code} — ${c.name}</option>`;
+        fromSel.innerHTML += opt;
+        toSel.innerHTML   += opt;
+        histSel.innerHTML += `<option value="${c.code}">${c.code}</option>`;
+      });
+
+      fromSel.value = 'USD';
+      toSel.value   = 'EUR';
+      histSel.value = 'EUR';
+
+      document.getElementById('errorMsg').classList.remove('show');
+    } catch {
+      document.getElementById('errorMsg').classList.add('show');
+    }
+  }
+
+  // ── Build ticker ──
+  function buildTicker(rates, flags) {
+    const codes = Object.keys(rates).filter(c => c !== 'USD');
+    let html = '';
+    for (let i = 0; i < 2; i++) { // duplicate for seamless loop
+      codes.forEach(code => {
+        const val = rates[code].toFixed(4);
+        const prev = prevRates[code];
+        const dir = prev ? (rates[code] > prev ? 'up' : rates[code] < prev ? 'dn' : '') : '';
+        const arrow = dir === 'up' ? '▲' : dir === 'dn' ? '▼' : '–';
+        const cls   = dir === 'up' ? 'ticker-up' : dir === 'dn' ? 'ticker-dn' : '';
+        html += `<div class="ticker-item">
+          <span class="ticker-code">${flags[code] || ''} ${code}</span>
+          <span class="ticker-val">${val}</span>
+          <span class="${cls}">${arrow}</span>
+        </div>`;
+      });
+    }
+    document.getElementById('tickerInner').innerHTML = html;
+  }
+
+  // ── Build rates grid ──
+  function buildGrid(rates, meta) {
+    const codes = Object.keys(rates).filter(c => c !== 'USD').sort();
+    let html = '';
+    codes.forEach(code => {
+      const val  = rates[code];
+      const prev = prevRates[code];
+      const dir  = prev ? (val > prev ? 'up' : val < prev ? 'down' : '') : '';
+      const pct  = prev ? (((val - prev) / prev) * 100).toFixed(4) + '%' : '—';
+      const m    = meta[code] || {};
+      html += `<div class="rate-card ${dir}" onclick="selectCurrency('${code}')">
+        <div class="rate-card-left">
+          <span class="rate-flag">${m.flag || '🏳️'}</span>
+          <div>
+            <div class="rate-code">${code}</div>
+            <div class="rate-name">${m.name || ''}</div>
+          </div>
+        </div>
+        <div>
+          <div class="rate-val">${val.toFixed(4)}</div>
+          <div class="rate-change">${dir === 'up' ? '▲' : dir === 'down' ? '▼' : '–'} ${pct}</div>
+        </div>
+      </div>`;
+    });
+    document.getElementById('ratesGrid').innerHTML = html;
+  }
+
+  function selectCurrency(code) {
+    document.getElementById('toCurrency').value = code;
+    convert();
+  }
+
+  // ── Conversion ──
+  async function convert() {
+    const from   = document.getElementById('fromCurrency').value;
+    const to     = document.getElementById('toCurrency').value;
+    const amount = parseFloat(document.getElementById('fromAmount').value) || 0;
+
+    const rd = document.getElementById('resultDisplay');
+    rd.classList.add('updating');
+
+    try {
+      const res  = await fetch(`${API}/api/convert?from=${from}&to=${to}&amount=${amount}`);
+      const data = await res.json();
+      const toAmt = data.result;
+
+      document.getElementById('toAmount').value   = toAmt.toFixed(6);
+      rd.textContent = `${toAmt.toLocaleString('en-US', {maximumFractionDigits: 4})} ${to}`;
+      document.getElementById('rateDisplay').textContent = `1 ${from} = ${data.rate.toFixed(6)} ${to}`;
+      document.getElementById('tsDisplay').textContent   = 'Updated: ' + new Date(data.timestamp + 'Z').toLocaleTimeString();
+    } catch {
+      rd.textContent = 'Error';
+    }
+    rd.classList.remove('updating');
+  }
+
+  // ── Sparkline ──
+  async function loadHistory(code) {
+    try {
+      const res  = await fetch(`${API}/api/history?code=${code}`);
+      const data = await res.json();
+      sparkHistory = data.history.map(h => h.rate);
+      drawSpark(sparkHistory);
+    } catch {}
+  }
+
+  function drawSpark(vals) {
+    const canvas = document.getElementById('sparkCanvas');
+    const ctx    = canvas.getContext('2d');
+    const W = canvas.offsetWidth, H = 120;
+    canvas.width  = W;
+    canvas.height = H;
+
+    if (!vals || vals.length < 2) {
+      ctx.fillStyle = '#64748b';
+      ctx.font = '14px Space Grotesk';
+      ctx.textAlign = 'center';
+      ctx.fillText('Collecting data... (needs ~3 ticks)', W/2, H/2);
+      return;
+    }
+
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const range = max - min || 0.0001;
+    const pad = { t: 12, b: 12, l: 8, r: 8 };
+    const iW = W - pad.l - pad.r;
+    const iH = H - pad.t - pad.b;
+
+    const x = (i) => pad.l + (i / (vals.length - 1)) * iW;
+    const y = (v) => pad.t + (1 - (v - min) / range) * iH;
+
+    // Gradient fill
+    const grad = ctx.createLinearGradient(0, pad.t, 0, H);
+    grad.addColorStop(0, 'rgba(74,222,128,0.25)');
+    grad.addColorStop(1, 'rgba(74,222,128,0)');
+
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(vals[0]));
+    vals.forEach((v, i) => i > 0 && ctx.lineTo(x(i), y(v)));
+    ctx.lineTo(x(vals.length - 1), H);
+    ctx.lineTo(x(0), H);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.moveTo(x(0), y(vals[0]));
+    vals.forEach((v, i) => i > 0 && ctx.lineTo(x(i), y(v)));
+    ctx.stroke();
+
+    // Last point dot
+    const lx = x(vals.length - 1), ly = y(vals[vals.length - 1]);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#4ade80';
+    ctx.fill();
+
+    document.getElementById('sparkMin').textContent = 'min: ' + min.toFixed(4);
+    document.getElementById('sparkMax').textContent = 'max: ' + max.toFixed(4);
+  }
+
+  // ── Poll rates ──
+  async function pollRates() {
+    try {
+      const res  = await fetch(`${API}/api/rates`);
+      const data = await res.json();
+
+      prevRates = { ...allRates };
+      allRates  = data.rates;
+
+      buildTicker(allRates, data.flags);
+      buildGrid(allRates, data.names ? Object.fromEntries(
+        Object.keys(data.rates).map(c => [c, { name: data.names[c], flag: data.flags[c] }])
+      ) : allMeta);
+
+      convert();
+
+      const histCode = document.getElementById('historyCode').value;
+      if (histCode) loadHistory(histCode);
+
+      document.getElementById('refreshHint').textContent =
+        'Updated: ' + new Date().toLocaleTimeString();
+    } catch {}
+  }
+
+  // ── Events ──
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const f = document.getElementById('fromCurrency');
+    const t = document.getElementById('toCurrency');
+    [f.value, t.value] = [t.value, f.value];
+    convert();
+  });
+
+  document.getElementById('fromAmount').addEventListener('input', convert);
+  document.getElementById('fromCurrency').addEventListener('change', convert);
+  document.getElementById('toCurrency').addEventListener('change', convert);
+  document.getElementById('historyCode').addEventListener('change', (e) => {
+    sparkHistory = [];
+    loadHistory(e.target.value);
+  });
+
+  window.addEventListener('resize', () => drawSpark(sparkHistory));
+
+  // ── Boot ──
+  (async () => {
+    await loadCurrencies();
+    await pollRates();
+    setInterval(pollRates, 3000);
+  })();
+</script>
+</body>
+</html>
